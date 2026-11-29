@@ -60,13 +60,19 @@ object Updater {
                     json.decodeFromString<GhRelease>(r.body!!.string())
                 }
             val version = release.tag.removePrefix("v")
-            val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
+            val apk = release.assets.firstOrNull { isPhoneApk(it.name, version) }
             if (apk == null || !isNewer(version, current)) {
                 null
             } else {
                 UpdateInfo(version, release.body.orEmpty().trim(), apk.url, release.page)
             }
         }
+
+    /** Releases also carry the watch APK (tick-wear-*), so match the name app/build.gradle.kts writes. */
+    fun isPhoneApk(
+        name: String,
+        version: String,
+    ) = name == "tick-$version.apk"
 
     /** Compares dotted numbers such as 0.10.2 and 0.9.0. Anything unparsable counts as not newer. */
     fun isNewer(

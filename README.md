@@ -49,6 +49,14 @@ Create an API token in your Kimai user profile, then enter the server URL and th
 - Servers that only support the legacy API password also need the optional username field.
 - Plain `http://` servers are blocked by Android's default cleartext policy. Use https.
 
+## Install
+
+Releases carry two APKs: `tick-<version>.apk` for the phone and `tick-wear-<version>.apk` for the watch.
+
+**Phone:** use the file without `wear` in its name. If Obtainium asks which file to use, pick that one. Phones refuse to install the watch file.
+
+**Watch:** install the phone app first, then install `tick-wear-<version>.apk` from the same release with [Wear Installer 2](https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2) or `adb`. The watch app does not update itself.
+
 ## Notes
 
 - The ongoing notification runs in a foreground service so it can't be swiped away. If Android refuses to start the service from the background, it falls back to a plain notification. If that is swiped away it is re-posted, and promoted to the service on the next sync or app open.
@@ -95,7 +103,7 @@ Code style is enforced with [ktlint](https://pinterest.github.io/ktlint/).
 ## Releasing
 
 Pushing a tag like `v0.2.0` runs the `release` job in `.github/workflows/ci.yml` (after `build` passes).
-It builds a signed release APK (`versionName` comes from the tag) and attaches it to a new GitHub Release.
+It builds signed release APKs for the phone and the watch (`versionName` comes from the tag) and attaches them to a new GitHub Release.
 
 It needs these repo secrets, set once:
 

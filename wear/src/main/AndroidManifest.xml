@@ -9,6 +9,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.DeviceDefault">
 
+        <!-- Only watches have this library, so phones refuse to install the watch APK. -->
+        <uses-library android:name="com.google.android.wearable" android:required="true" />
+
         <!-- Needs the phone app: sign-in, Kimai calls and the offline queue all live there. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
