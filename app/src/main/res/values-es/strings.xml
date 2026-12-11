@@ -141,7 +141,7 @@
     <string name="pace_on">Al ritmo previsto</string>
     <string name="pace_behind">%1$s por detrás del ritmo</string>
     <plurals name="pace_later">
-        <item quantity="one">Luego unos %1$s al día durante %2$d día laborable más</item>
+        <item quantity="one">Luego unos %1$s el último día laborable</item>
         <item quantity="many">Luego unos %1$s al día durante %2$d días laborables más</item>
         <item quantity="other">Luego unos %1$s al día durante %2$d días laborables más</item>
     </plurals>
