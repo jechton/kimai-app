@@ -39,7 +39,20 @@ class PaceTest {
 
     @Test
     fun `a missed day is behind and missed`() {
-        assertEquals(PaceStatus(PaceMessage.Behind(16 * H), PaceState.MISSED), statusOn(8 * H, 0))
+        // Only Tuesday's 8h is overdue in the morning; today's own 8h isn't due yet.
+        assertEquals(PaceStatus(PaceMessage.Behind(8 * H), PaceState.MISSED), statusOn(8 * H, 0))
+    }
+
+    @Test
+    fun `work today makes up missed hours first`() {
+        assertEquals(PaceStatus(PaceMessage.Behind(5 * H), PaceState.MISSED), statusOn(8 * H, 3 * H))
+    }
+
+    @Test
+    fun `missed hours made up, then today's goal is what's left`() {
+        // 8h made up, so 10h 40m - 8h = 2h 40m is left of today's spread goal.
+        val goal = (32 * H) / 3
+        assertEquals(PaceStatus(PaceMessage.MoreToday(goal - 8 * H), PaceState.MISSED), statusOn(8 * H, 8 * H))
     }
 
     @Test

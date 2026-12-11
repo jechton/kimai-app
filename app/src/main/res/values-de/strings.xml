@@ -139,7 +139,7 @@
     <string name="pace_on">Im Plan</string>
     <string name="pace_behind">%1$s hinter dem Plan</string>
     <plurals name="pace_later">
-        <item quantity="one">Danach etwa %1$s pro Tag für %2$d weiteren Arbeitstag</item>
+        <item quantity="one">Danach etwa %1$s am letzten Arbeitstag</item>
         <item quantity="other">Danach etwa %1$s pro Tag für %2$d weitere Arbeitstage</item>
     </plurals>
     <string name="est_short">ca. %1$s</string>

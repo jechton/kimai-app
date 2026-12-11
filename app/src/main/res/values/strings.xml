@@ -139,7 +139,7 @@
     <string name="pace_on">On pace</string>
     <string name="pace_behind">%1$s behind pace</string>
     <plurals name="pace_later">
-        <item quantity="one">Then about %1$s a day for %2$d more work day</item>
+        <item quantity="one">Then about %1$s on the last work day</item>
         <item quantity="other">Then about %1$s a day for %2$d more work days</item>
     </plurals>
     <string name="est_short">Est. %1$s</string>

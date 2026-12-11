@@ -209,9 +209,12 @@ fun PacePlan.status(
     doneToday: Long,
 ): PaceStatus {
     val todayLeft = todayGoal - doneToday
-    // Behind the even schedule, even if the catch-up plan for today is met. Spreading missed hours over
-    // later days must not turn this into "On pace".
-    val behind = dueThroughToday - doneBeforeToday - doneToday
+    // Behind the even schedule. Until today's goal is met, today's own share isn't due yet, so compare
+    // with what was due before today. Once it's met, the day counts as done, so compare with the end of
+    // today: spreading missed hours over later days must not turn this into "On pace".
+    val dueBeforeToday = doneBeforeToday + missedBefore
+    val dueBy = if (todayLeft < 60) dueThroughToday else dueBeforeToday
+    val behind = dueBy - doneBeforeToday - doneToday
     val stillBehind = weekLeft >= 60 && missedBefore >= 60 && behind >= 60
     val message =
         when {
