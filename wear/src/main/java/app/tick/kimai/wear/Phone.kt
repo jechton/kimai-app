@@ -11,6 +11,8 @@ import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /** What the phone app last pushed (app/.../watch/WearSync.kt). */
@@ -22,12 +24,23 @@ data class TickState(
     val weekDone: Long = 0L,
     val weekTarget: Long = 0L,
     val todayDone: Long = 0L,
+    /** The date [todayDone] is for, and the Kimai time zone; blank from an older phone app. */
+    val todayDate: String = "",
+    val zoneId: String = "",
     val pending: Int = 0,
 ) {
     /** Seconds the running timer adds on top of the finished totals. */
     fun runningSeconds(now: Long = System.currentTimeMillis()) = if (running && begin > 0) (now - begin) / 1000 else 0L
 
-    fun today(now: Long = System.currentTimeMillis()) = todayDone + runningSeconds(now)
+    /** Today's hours. A timer that ran past midnight only counts from midnight on. */
+    fun today(now: Long = System.currentTimeMillis()): Long {
+        val zone = runCatching { ZoneId.of(zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val midnight = date.atStartOfDay(zone).toInstant().toEpochMilli()
+        // After midnight, the finished hours are yesterday's until the phone syncs again.
+        val done = if (todayDate.isBlank() || todayDate == date.toString()) todayDone else 0L
+        return done + minOf(runningSeconds(now), (now - midnight) / 1000)
+    }
 
     fun week(now: Long = System.currentTimeMillis()) = weekDone + runningSeconds(now)
 
@@ -41,6 +54,8 @@ data class TickState(
                 weekDone = map.getLong("week_done"),
                 weekTarget = map.getLong("week_target"),
                 todayDone = map.getLong("today_done"),
+                todayDate = map.getString("today", ""),
+                zoneId = map.getString("zone", ""),
                 pending = map.getInt("pending"),
             )
     }

@@ -31,9 +31,10 @@ object WearSync {
         val prefs = Prefs(context)
         val week = prefs.weekTotals()
         val detail = prefs.weekDetail()
+        val zone = week?.zone ?: ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
         val todayDone =
             detail?.let {
-                val today = LocalDate.now(week?.zone ?: ZoneId.systemDefault())
                 it.perDay.getOrNull(ChronoUnit.DAYS.between(it.start, today).toInt())
             } ?: 0L
         val request =
@@ -48,6 +49,8 @@ object WearSync {
                 dataMap.putLong("week_done", week?.doneSeconds ?: 0L)
                 dataMap.putLong("week_target", week?.targetSeconds ?: 0L)
                 dataMap.putLong("today_done", todayDone)
+                dataMap.putString("today", today.toString())
+                dataMap.putString("zone", zone.id)
                 dataMap.putInt("pending", prefs.pendingCount())
             }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(context).putDataItem(request) }
