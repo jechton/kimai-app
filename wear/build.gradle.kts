@@ -81,4 +81,5 @@ dependencies {
     implementation(libs.wear.protolayout.material)
     implementation(libs.concurrent.futures.ktx)
     implementation(libs.play.services.wearable)
+    testImplementation(libs.junit)
 }

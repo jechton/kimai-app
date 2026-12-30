@@ -239,6 +239,45 @@ fun PacePlan.status(
     )
 }
 
+/**
+ * Splits [seconds] tracked from [beginMillis] over the 7 days starting at [start], cutting at midnight in
+ * [zone], so work past midnight counts on both days. Parts outside the week are dropped.
+ */
+fun secondsPerDay(
+    start: LocalDate,
+    zone: ZoneId,
+    beginMillis: Long,
+    seconds: Long,
+): LongArray {
+    val perDay = LongArray(7)
+    var day = Instant.ofEpochMilli(beginMillis).atZone(zone).toLocalDate()
+    var from = beginMillis
+    var left = seconds
+    while (left > 0) {
+        val midnight = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val part = minOf(left, (midnight - from) / 1000)
+        val i = ChronoUnit.DAYS.between(start, day).toInt()
+        if (i > 6) break
+        if (i >= 0) perDay[i] += part
+        left -= part
+        from = midnight
+        day = day.plusDays(1)
+    }
+    return perDay
+}
+
+/** Finished entries' seconds for each of the 7 days starting at [start]. */
+fun List<Entry>.finishedPerDay(
+    start: LocalDate,
+    zone: ZoneId,
+): List<Long> {
+    val perDay = LongArray(7)
+    filter { !it.isRunning }.forEach { e ->
+        secondsPerDay(start, zone, e.beginMillis, e.seconds).forEachIndexed { i, s -> perDay[i] += s }
+    }
+    return perDay.toList()
+}
+
 /** Seconds tracked in finished entries this week, and the contracted target (0 = none). */
 data class WeekTotals(
     val doneSeconds: Long,
@@ -337,9 +376,21 @@ data class WeekTotals(
         nowMillis: Long = System.currentTimeMillis(),
     ): Long = doneSeconds + if (timer.running) ((nowMillis - timer.beginMillis) / 1000).coerceAtLeast(0) else 0L
 
+    /** [perDay] plus the running timer, split over the days it ran on. */
+    fun withRunning(
+        start: LocalDate,
+        perDay: List<Long>,
+        timer: TimerState,
+        nowMillis: Long,
+    ): List<Long> {
+        if (!timer.running) return perDay
+        val running = secondsPerDay(start, zone, timer.beginMillis, (nowMillis - timer.beginMillis) / 1000)
+        return perDay.mapIndexed { i, s -> s + running[i] }
+    }
+
     /**
      * Today's place in the week, shared by the widget and the notification. The running timer is
-     * added to today (only the part after midnight). Null when [start] is not this week or no target.
+     * split over the days it ran on. Null when [start] is not this week or no target.
      */
     fun progress(
         start: LocalDate,
@@ -350,10 +401,7 @@ data class WeekTotals(
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
         val idx = ChronoUnit.DAYS.between(start, today).toInt()
         if (idx !in 0..6 || idx >= perDay.size || targetSeconds <= 0) return null
-        val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
-        val runningToday =
-            if (timer.running) ((nowMillis - maxOf(timer.beginMillis, dayStart)) / 1000).coerceAtLeast(0) else 0L
-        val done = perDay.toMutableList().also { it[idx] += runningToday }
+        val done = withRunning(start, perDay, timer, nowMillis)
         val total = total(timer, nowMillis)
         val doneToday = done[idx]
         val plan = pacePlan(start, today, total - doneToday, doneToday)
