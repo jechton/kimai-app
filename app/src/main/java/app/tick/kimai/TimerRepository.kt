@@ -14,6 +14,7 @@ import app.tick.kimai.data.TeamRow
 import app.tick.kimai.data.TimerState
 import app.tick.kimai.data.User
 import app.tick.kimai.data.WeekTotals
+import app.tick.kimai.data.finishedPerDay
 import app.tick.kimai.notify.TimerNotifier
 import app.tick.kimai.tile.TimerTileService
 import app.tick.kimai.util.Fmt
@@ -26,7 +27,6 @@ import java.io.IOException
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 class NotSignedIn : IllegalStateException("Not signed in")
@@ -94,12 +94,7 @@ class TimerRepository(context: Context) {
         val weights = if (offset == 0) paceWeights(start) else emptyList()
         val totals = WeekTotals(done, target, weights, zone.id)
         if (offset == 0) {
-            val perDay = LongArray(7)
-            finished.forEach {
-                val i = ChronoUnit.DAYS.between(start, Fmt.localDate(it.beginMillis, zone)).toInt()
-                if (i in 0..6) perDay[i] += it.seconds
-            }
-            prefs.saveWeek(start, totals, perDay.toList(), finished.sumOf { it.rate ?: 0.0 })
+            prefs.saveWeek(start, totals, finished.finishedPerDay(start, zone), finished.sumOf { it.rate ?: 0.0 })
         }
         return WeekView(start, entries, totals)
     }

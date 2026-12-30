@@ -112,6 +112,7 @@ import app.tick.kimai.data.PaceState
 import app.tick.kimai.data.Prefs
 import app.tick.kimai.data.TimerState
 import app.tick.kimai.data.WeekTotals
+import app.tick.kimai.data.finishedPerDay
 import app.tick.kimai.data.status
 import app.tick.kimai.util.Fmt
 import app.tick.kimai.util.QrImage
@@ -890,17 +891,11 @@ private fun WeekSummary(
             )
             val today = Instant.ofEpochMilli(now).atZone(week.zone).toLocalDate()
             val zone = week.zone
-            val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
-            // Time tracked today, including a running timer that started earlier (counted from midnight).
-            val finishedToday =
-                entries.filter { !it.isRunning && Fmt.localDate(it.beginMillis, zone) == today }.sumOf { it.seconds }
-            val runningToday =
-                if (timer != null && timer.running) {
-                    ((now - maxOf(timer.beginMillis, dayStart)) / 1000).coerceAtLeast(0)
-                } else {
-                    0L
-                }
-            val doneToday = finishedToday + runningToday
+            // Time tracked per day this week; anything that ran past midnight is split between its days.
+            val done =
+                start?.let { week.withRunning(it, entries.finishedPerDay(it, zone), timer ?: TimerState(), now) }
+            val todayIdx = if (start != null) ChronoUnit.DAYS.between(start, today).toInt() else -1
+            val doneToday = done?.getOrNull(todayIdx) ?: 0L
             val plan = if (start != null) week.pacePlan(start, today, total - doneToday, doneToday) else null
             if (plan != null) {
                 val weekLeft = week.targetSeconds - total
@@ -944,15 +939,8 @@ private fun WeekSummary(
                     )
                 }
                 val goals = if (start != null) week.dayGoals(start, today, total - doneToday, doneToday) else null
-                if (start != null && goals != null && strip != 2) {
-                    val done = LongArray(7)
-                    entries.filter { !it.isRunning }.forEach {
-                        val i = ChronoUnit.DAYS.between(start, Fmt.localDate(it.beginMillis, zone)).toInt()
-                        if (i in 0..6) done[i] += it.seconds
-                    }
-                    val todayIdx = ChronoUnit.DAYS.between(start, today).toInt()
-                    done[todayIdx] += runningToday
-                    WeekGoals(start, todayIdx, done.toList(), goals, compact = strip == 1)
+                if (start != null && done != null && goals != null && strip != 2) {
+                    WeekGoals(start, todayIdx, done, goals, compact = strip == 1)
                 }
             }
         }

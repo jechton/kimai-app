@@ -116,12 +116,37 @@ class WeekProgressTest {
     private val noon = wednesday.atTime(12, 0).atZone(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
 
     @Test
-    fun addsOnlyTodaysPartOfARunningTimer() {
+    fun splitsARunningTimerAtMidnight() {
         // Timer began Tuesday 22:00, now Wednesday 12:00: 12h run, 12h of it today.
         val timer = TimerState(running = true, beginMillis = noon - 14 * H * 1000)
         val p = totals.progress(monday, List(7) { 0L }, timer, noon)!!
         assertEquals(2, p.idx)
         assertEquals(12 * H, p.done[2])
+        assertEquals(2 * H, p.done[1])
+    }
+
+    @Test
+    fun splitsAFinishedEntryAtMidnight() {
+        // Tuesday 22:00 to Wednesday 03:00, so stopping the timer doesn't move hours between days.
+        val entry =
+            Entry(
+                id = 1,
+                begin = wednesday.minusDays(1).toString() + "T22:00:00+0000",
+                end = wednesday.toString() + "T03:00:00+0000",
+                duration = 5 * H,
+                project = Ref(1),
+                activity = Ref(1),
+            )
+        val days = listOf(entry).finishedPerDay(monday, java.time.ZoneOffset.UTC)
+        assertEquals(listOf(0L, 2 * H, 3 * H, 0L, 0L, 0L, 0L), days)
+    }
+
+    @Test
+    fun dropsHoursOutsideTheWeek() {
+        // Sunday 23:00 before the week, for 3 hours.
+        val sunday = monday.minusDays(1).atTime(23, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        val days = secondsPerDay(monday, java.time.ZoneOffset.UTC, sunday, 3 * H).toList()
+        assertEquals(listOf(2 * H, 0L, 0L, 0L, 0L, 0L, 0L), days)
     }
 
     @Test
